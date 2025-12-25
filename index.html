@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>1% Playbook: Strategic Suite v6.0</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        
+        /* Interactive Elements */
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 20px; height: 20px;
+            border-radius: 50%; background: #3b82f6; cursor: pointer; border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .card-interactive { cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden; }
+        .card-interactive:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); border-color: #3b82f6; }
+        .card-interactive::after {
+            content: '\f061'; /* Arrow Icon */
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            font-size: 14px;
+            color: #cbd5e1;
+            transition: color 0.2s, transform 0.2s;
+        }
+        .card-interactive:hover::after { color: #3b82f6; transform: translateX(3px); }
+        
+        /* Filters */
+        .filter-btn.active { background-color: #3b82f6; color: white; border-color: #3b82f6; }
+        
+        /* Scenario Toggles */
+        .scenario-toggle { transition: all 0.2s ease; border: 2px solid transparent; opacity: 0.7; position: relative; }
+        .scenario-toggle:hover { opacity: 1; transform: translateY(-1px); }
+        .scenario-toggle.active { opacity: 1; border-color: currentColor; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); font-weight: 700; transform: scale(1.02); }
+        
+        /* Model Switcher */
+        .model-switch { cursor: pointer; transition: all 0.3s ease; }
+        .model-switch.active { background-color: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+        
+        /* FREEZE PANE TABLE STYLES */
+        .sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 20;
+            background-color: #ffffff;
+            border-right: 1px solid #e5e7eb;
+        }
+        thead th.sticky-col { background-color: #f3f4f6; z-index: 30; }
+        .sticky-col::after {
+            content: '';
+            position: absolute; top: 0; right: -5px; bottom: 0; width: 5px;
+            background: linear-gradient(to right, rgba(0,0,0,0.05), transparent);
+            pointer-events: none;
+        }
+
+        /* Custom Scrollbar */
+        @media (min-width: 768px) {
+            ::-webkit-scrollbar { width: 6px; height: 6px; }
+            ::-webkit-scrollbar-track { background: #f1f1f1; }
+            ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+            ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        }
+
+        /* Animations */
+        .tab-content { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Mobile Menus */
+        #mobile-menu-overlay { transition: opacity 0.3s ease-in-out; pointer-events: none; }
+        #mobile-menu-overlay.open { pointer-events: auto; opacity: 1; }
+        #sidebar { transition: transform 0.3s ease-in-out; }
+        @media (max-width: 768px) {
+            #sidebar { transform: translateX(-100%); }
+            #sidebar.open { transform: translateX(0); }
+        }
+
+        /* Modal */
+        #story-modal { transition: opacity 0.3s ease, visibility 0.3s; }
+        #story-modal.hidden-modal { opacity: 0; visibility: hidden; pointer-events: none; }
+        #story-modal.visible-modal { opacity: 1; visibility: visible; pointer-events: auto; }
+    </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col md:flex-row text-gray-800">
+
+    <!-- Mobile Header -->
+    <header class="md:hidden bg-gray-900 text-white p-4 flex justify-between items-center shadow-md z-30 flex-shrink-0">
+        <div class="flex items-center">
+            <button onclick="toggleMobileMenu()" class="text-white focus:outline-none p-2 mr-2 rounded hover:bg-gray-800">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+            <h1 class="font-bold text-lg tracking-tight"><i class="fa-solid fa-chess text-blue-500 mr-2"></i>1% Playbook</h1>
+        </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-72 bg-gray-900 text-gray-400 flex flex-col shadow-2xl z-40 md:relative md:transform-none md:w-64 h-full">
+        <div class="hidden md:flex h-16 items-center justify-center border-b border-gray-800 bg-gray-900 shrink-0">
+            <h1 class="text-white font-bold text-xl tracking-tight"><i class="fa-solid fa-chess text-blue-500 mr-2"></i>1% Playbook</h1>
+        </div>
+        
+        <div class="md:hidden flex justify-end p-4 border-b border-gray-800">
+             <button onclick="toggleMobileMenu()" class="text-white p-2"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto py-4">
+            <ul>
+                <li>
+                    <a href="#" onclick="showTab('exec-summary')" id="nav-exec-summary" class="sidebar-link active flex items-center px-6 py-3 hover:bg-gray-800 hover:text-white border-l-4 border-blue-500 bg-gray-800 text-white transition-all">
+                        <i class="fa-solid fa-layer-group w-6 text-center"></i>
+                        <span class="font-medium ml-3">Executive Summary</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="showTab('planner')" id="nav-planner" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800 hover:text-white border-l-4 border-transparent transition-all">
+                        <i class="fa-solid fa-sliders w-6 text-center"></i>
+                        <span class="font-medium ml-3">Scenario Planner</span>
+                    </a>
+                </li>
+                 <li>
+                    <a href="#" onclick="showTab('snapshot')" id="nav-snapshot" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800 hover:text-white border-l-4 border-transparent transition-all">
+                        <i class="fa-solid fa-table-columns w-6 text-center"></i>
+                        <span class="font-medium ml-3">Discovery Snapshot</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="showTab('top-plays')" id="nav-top-plays" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800 hover:text-white border-l-4 border-transparent transition-all">
+                        <i class="fa-solid fa-chess-knight w-6 text-center"></i>
+                        <span class="font-medium ml-3">Top Plays Menu</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="showTab('benchmarks')" id="nav-benchmarks" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800 hover:text-white border-l-4 border-transparent transition-all">
+                        <i class="fa-solid fa-ruler-combined w-6 text-center"></i>
+                        <span class="font-medium ml-3">Benchmarks & KPIs</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="showTab('gaps')" id="nav-gaps" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800 hover:text-white border-l-4 border-transparent transition-all">
+                        <i class="fa-solid fa-triangle-exclamation w-6 text-center"></i>
+                        <span class="font-medium ml-3">Gaps & Risks</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto bg-gray-50 relative w-full">
+        
+        <!-- Mobile Overlay -->
+        <div id="mobile-menu-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black bg-opacity-50 z-20 opacity-0 md:hidden"></div>
+
+        <!-- 1. EXECUTIVE SUMMARY -->
+        <div id="exec-summary" class="tab-content active p-4 md:p-8 max-w-7xl mx-auto pb-24">
+            <div class="flex justify-between items-center mb-6">
+                <div><h2 class="text-2xl font-bold text-gray-900">Executive Summary</h2><p class="text-sm text-gray-500">The 1% Playbook for AI Growth Partners</p></div>
+            </div>
+            
+            <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-200 mb-8 relative overflow-hidden group">
+                <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                    <i class="fa-solid fa-quote-right text-6xl text-blue-900"></i>
+                </div>
+                <h3 class="text-lg font-bold text-blue-900 mb-3 uppercase tracking-wide">The Strategic Pivot</h3>
+                <p class="text-gray-700 mb-4 leading-relaxed text-lg">
+                    The professional services sector is navigating a structural phase shift from <strong>Labor Arbitrage</strong> (renting humans) to <strong>Asset Creation</strong> (installing systems). 
+                    The "1% Playbook" reveals that top-decile performers achieve durable, compounding growth not by selling more hours, but by installing <strong>proprietary operating systems</strong> that decouple revenue from headcount.
+                </p>
+                <div class="flex items-center space-x-2">
+                    <button onclick="openStory('es_shift')" class="text-sm font-bold text-blue-600 hover:text-blue-800 flex items-center bg-blue-50 px-3 py-2 rounded-lg transition-colors border border-blue-200 shadow-sm">
+                        <i class="fa-solid fa-magnifying-glass-plus mr-2"></i> Read Full Analysis
+                    </button>
+                </div>
+            </div>
+            
+            <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center"><i class="fa-solid fa-star text-yellow-500 mr-2"></i>Best Outcomes</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div onclick="openStory('es_valuation')" class="bg-white p-6 rounded-xl border border-l-4 border-l-purple-500 shadow-sm card-interactive group">
+                    <div class="flex justify-between items-start mb-4"><h4 class="font-bold text-gray-800">Valuation Multiple</h4><i class="fa-solid fa-sack-dollar text-purple-200 group-hover:text-purple-500 text-2xl transition-colors"></i></div>
+                    <div class="text-3xl font-bold text-purple-700 mb-1">8-10x <span class="text-sm text-gray-500 font-normal">EBITDA</span></div>
+                    <p class="text-xs text-gray-500 mb-4">vs 1-2x for Traditional Agencies</p>
+                    <div class="text-xs text-purple-600 font-semibold mt-auto pt-2 border-t flex items-center"><i class="fa-solid fa-chart-line mr-1"></i> Why it compounds</div>
+                </div>
+                <div onclick="openStory('es_efficiency')" class="bg-white p-6 rounded-xl border border-l-4 border-l-blue-500 shadow-sm card-interactive group">
+                    <div class="flex justify-between items-start mb-4"><h4 class="font-bold text-gray-800">Rev Per Employee</h4><i class="fa-solid fa-users-gear text-blue-200 group-hover:text-blue-500 text-2xl transition-colors"></i></div>
+                    <div class="text-3xl font-bold text-blue-700 mb-1">$500k - $1M</div>
+                    <p class="text-xs text-gray-500 mb-4">vs $150k Industry Avg</p>
+                    <div class="text-xs text-blue-600 font-semibold mt-auto pt-2 border-t flex items-center"><i class="fa-solid fa-robot mr-1"></i> The AI Leverage</div>
+                </div>
+                <div onclick="openStory('es_freedom')" class="bg-white p-6 rounded-xl border border-l-4 border-l-green-500 shadow-sm card-interactive group">
+                    <div class="flex justify-between items-start mb-4"><h4 class="font-bold text-gray-800">Owner Time</h4><i class="fa-solid fa-umbrella-beach text-green-200 group-hover:text-green-500 text-2xl transition-colors"></i></div>
+                    <div class="text-3xl font-bold text-green-700 mb-1">Strategic Only</div>
+                    <p class="text-xs text-gray-500 mb-4">vs 60hrs/wk Delivery</p>
+                    <div class="text-xs text-green-600 font-semibold mt-auto pt-2 border-t flex items-center"><i class="fa-solid fa-unlock mr-1"></i> Transferable Value</div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <div onclick="openStory('es_efficiency_restored')" class="bg-blue-50 p-4 rounded-lg card-interactive cursor-pointer border border-blue-100 hover:border-blue-300 transition-all">
+                    <h4 class="font-bold text-blue-800 mb-2">Efficiency</h4>
+                    <p class="text-sm text-blue-700">CAC Payback <strong>≤ 3 Months</strong> via paid diagnostics.</p>
+                    <div class="mt-2 text-xs text-blue-600 font-semibold flex items-center"><i class="fa-solid fa-circle-info mr-1"></i> How they do it</div>
+                </div>
+                <div onclick="openStory('es_expansion_restored')" class="bg-green-50 p-4 rounded-lg card-interactive cursor-pointer border border-green-100 hover:border-green-300 transition-all">
+                    <h4 class="font-bold text-green-800 mb-2">Expansion</h4>
+                    <p class="text-sm text-green-700">NRR <strong>≥ 120%</strong> via performance pricing.</p>
+                    <div class="mt-2 text-xs text-green-600 font-semibold flex items-center"><i class="fa-solid fa-circle-info mr-1"></i> How they do it</div>
+                </div>
+                <div onclick="openStory('es_durability_restored')" class="bg-purple-50 p-4 rounded-lg card-interactive cursor-pointer border border-purple-100 hover:border-purple-300 transition-all">
+                    <h4 class="font-bold text-purple-800 mb-2">Durability</h4>
+                    <p class="text-sm text-purple-700">Gross Retention <strong>≥ 93%</strong> via embedded "Business OS".</p>
+                    <div class="mt-2 text-xs text-purple-600 font-semibold flex items-center"><i class="fa-solid fa-circle-info mr-1"></i> How they do it</div>
+                </div>
+            </div>
+            
+            <div class="bg-gray-50 border border-gray-200 rounded-xl p-6">
+                <h3 class="font-bold text-gray-800 mb-4">The Implementation Path</h3>
+                <div class="space-y-4">
+                    <div onclick="openStory('es_path_1_restored')" class="flex items-start cursor-pointer hover:bg-white p-2 rounded-lg transition-colors group">
+                        <div class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 mr-3 shrink-0 group-hover:scale-110 transition-transform">1</div>
+                        <div><h5 class="font-bold text-sm text-gray-900 group-hover:text-blue-600">The IP Extraction Protocol <i class="fa-solid fa-arrow-right ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-xs"></i></h5><p class="text-sm text-gray-600">Turn your service "magic" into deployable code.</p></div>
+                    </div>
+                    <div onclick="openStory('es_path_2_restored')" class="flex items-start cursor-pointer hover:bg-white p-2 rounded-lg transition-colors group">
+                        <div class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 mr-3 shrink-0 group-hover:scale-110 transition-transform">2</div>
+                        <div><h5 class="font-bold text-sm text-gray-900 group-hover:text-blue-600">The "Infinite Velocity" Model <i class="fa-solid fa-arrow-right ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-xs"></i></h5><p class="text-sm text-gray-600">Self-liquidating offers that fund your growth.</p></div>
+                    </div>
+                    <div onclick="openStory('es_path_3_restored')" class="flex items-start cursor-pointer hover:bg-white p-2 rounded-lg transition-colors group">
+                        <div class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 mr-3 shrink-0 group-hover:scale-110 transition-transform">3</div>
+                        <div><h5 class="font-bold text-sm text-gray-900 group-hover:text-blue-600">Telemetry-Based Retention <i class="fa-solid fa-arrow-right ml-1 opacity-0 group-hover:opacity-100 transition-opacity text-xs"></i></h5><p class="text-sm text-gray-600">Predicting churn 90 days out using usage data.</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. SCENARIO PLANNER (UPDATED DEEP DIVES FOR LIVE INPUTS) -->
+        <div id="planner" class="tab-content p-4 md:p-8 max-w-7xl mx-auto pb-24 md:pb-8">
+            <div class="mb-6"><h2 class="text-2xl font-bold text-gray-900">Scenario Planner</h2><p class="text-sm text-gray-500">Toggle models to see the path to $1M/month.</p></div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 bg-white p-2 rounded-xl shadow-sm border border-gray-200">
+                <div onclick="setScenario('trap')" id="btn-trap" class="scenario-toggle active flex flex-col items-center justify-between p-4 rounded-lg bg-red-50 text-red-700 border-red-500 cursor-pointer">
+                    <div class="text-center mb-2"><div class="text-xs uppercase tracking-wide font-bold mb-1">Baseline Model</div><div class="text-lg font-bold">The Trap</div><div class="text-xs opacity-75 mt-1">Stagnates at $250k</div></div>
+                    <button onclick="event.stopPropagation(); openStory('model_trap')" class="mt-2 text-xs bg-white bg-opacity-50 hover:bg-white px-2 py-1 rounded border border-red-200 flex items-center transition-all"><i class="fa-solid fa-circle-info mr-1"></i> Analysis</button>
+                </div>
+                <div onclick="setScenario('grind')" id="btn-grind" class="scenario-toggle flex flex-col items-center justify-between p-4 rounded-lg bg-amber-50 text-amber-700 hover:border-amber-400 cursor-pointer">
+                    <div class="text-center mb-2"><div class="text-xs uppercase tracking-wide font-bold mb-1">Optimized Model</div><div class="text-lg font-bold">The Grind</div><div class="text-xs opacity-75 mt-1">Caps at $500k</div></div>
+                    <button onclick="event.stopPropagation(); openStory('model_grind')" class="mt-2 text-xs bg-white bg-opacity-50 hover:bg-white px-2 py-1 rounded border border-amber-200 flex items-center transition-all"><i class="fa-solid fa-circle-info mr-1"></i> Analysis</button>
+                </div>
+                <div onclick="setScenario('1pct')" id="btn-1pct" class="scenario-toggle flex flex-col items-center justify-between p-4 rounded-lg bg-emerald-50 text-emerald-700 hover:border-emerald-400 cursor-pointer">
+                    <div class="text-center mb-2"><div class="text-xs uppercase tracking-wide font-bold mb-1">1% Playbook</div><div class="text-lg font-bold">Partner Path</div><div class="text-xs opacity-75 mt-1">Uncaps > $1M</div></div>
+                    <button onclick="event.stopPropagation(); openStory('model_1pct')" class="mt-2 text-xs bg-white bg-opacity-50 hover:bg-white px-2 py-1 rounded border border-emerald-200 flex items-center transition-all"><i class="fa-solid fa-circle-info mr-1"></i> Analysis</button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Inputs -->
+                <div class="lg:col-span-1 space-y-4">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                        <h3 class="font-bold text-gray-800 mb-4 flex items-center"><i class="fa-solid fa-sliders text-blue-500 mr-2"></i> Live Inputs</h3>
+                        <div class="mb-6 p-1 bg-gray-100 rounded-lg flex text-xs font-bold text-gray-500">
+                            <div onclick="setRole('vendor')" id="role-vendor" class="model-switch flex-1 py-2 text-center rounded-md active">Vendor (Fee)</div>
+                            <div onclick="setRole('cofounder')" id="role-cofounder" class="model-switch flex-1 py-2 text-center rounded-md">Fractional Co-Founder</div>
+                        </div>
+                        <!-- Updated Input 1 -->
+                        <div class="mb-4">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-gray-500 flex items-center">
+                                    Start MRR 
+                                    <button onclick="openStory('input_start')" class="ml-1 text-gray-400 hover:text-blue-500 focus:outline-none" title="Start MRR Analysis">
+                                        <i class="fa-regular fa-circle-question"></i>
+                                    </button>
+                                </span>
+                                <span class="font-bold text-gray-800" id="val-start">$50k</span>
+                            </div>
+                            <input type="range" id="input-start" min="0" max="100000" step="5000" value="50000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider-thumb">
+                        </div>
+
+                        <!-- Updated Input 2 -->
+                        <div class="mb-4">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-gray-500 flex items-center">
+                                    New Sales / Mo
+                                    <button onclick="openStory('input_growth')" class="ml-1 text-gray-400 hover:text-blue-500 focus:outline-none" title="Sales Velocity Analysis">
+                                        <i class="fa-regular fa-circle-question"></i>
+                                    </button>
+                                </span>
+                                <span class="font-bold text-gray-800" id="val-growth">$35k</span>
+                            </div>
+                            <input type="range" id="input-growth" min="5000" max="100000" step="5000" value="35000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none slider-thumb">
+                        </div>
+
+                        <!-- Updated Input 3 -->
+                        <div class="mb-4">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-gray-500 flex items-center">
+                                    Monthly Churn
+                                    <button onclick="openStory('input_churn')" class="ml-1 text-gray-400 hover:text-blue-500 focus:outline-none" title="Churn Analysis">
+                                        <i class="fa-regular fa-circle-question"></i>
+                                    </button>
+                                </span>
+                                <span class="font-bold text-red-600" id="val-churn">1.0%</span>
+                            </div>
+                            <input type="range" id="input-churn" min="0.5" max="10" step="0.5" value="1.0" class="w-full h-2 bg-gray-200 rounded-lg appearance-none slider-thumb">
+                        </div>
+
+                        <!-- Updated Input 4 -->
+                        <div class="mb-2">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-gray-500 flex items-center">
+                                    Expansion (NRR)
+                                    <button onclick="openStory('input_expansion')" class="ml-1 text-gray-400 hover:text-blue-500 focus:outline-none" title="NRR Analysis">
+                                        <i class="fa-regular fa-circle-question"></i>
+                                    </button>
+                                </span>
+                                <span class="font-bold text-green-600" id="val-expansion">4.0%</span>
+                            </div>
+                            <input type="range" id="input-expansion" min="0" max="10" step="0.5" value="4.0" class="w-full h-2 bg-gray-200 rounded-lg appearance-none slider-thumb">
+                        </div>
+                    </div>
+                     <div id="dynamic-insight" class="bg-blue-50 p-4 rounded-xl border border-blue-100 text-sm text-blue-900">
+                        <i class="fa-solid fa-lightbulb mr-2 text-blue-500"></i><span id="insight-text">Loading...</span>
+                    </div>
+                </div>
+                <!-- Chart -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 h-full flex flex-col">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="flex items-center"><h3 class="font-bold text-gray-800 mr-2">Revenue Forecast (24 Mo)</h3><button onclick="openStory('model_logic')" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-600 px-2 py-1 rounded flex items-center transition-colors"><i class="fa-regular fa-circle-question mr-1"></i> How this works</button></div>
+                            <div onclick="openStory('model_logic')" class="text-right cursor-pointer group"><p class="text-xs text-gray-500 group-hover:text-blue-600 transition-colors">Success Probability <i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i></p><p class="text-2xl font-bold text-gray-900 group-hover:text-blue-700 transition-colors" id="sim-prob">...</p></div>
+                        </div>
+                        <div class="relative flex-1 w-full min-h-[300px]"><canvas id="scenarioChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. DISCOVERY SNAPSHOT (UPDATED WITH NEW CATEGORIES) -->
+        <div id="snapshot" class="tab-content p-4 md:p-8 max-w-7xl mx-auto pb-24">
+            <div class="flex justify-between items-center mb-6"><div><h2 class="text-2xl font-bold text-gray-900">Discovery Snapshot</h2><p class="text-sm text-gray-500">Structural Comparison: 99% vs. 1%</p></div><button onclick="openStory('snapshot_logic')" class="text-sm font-bold text-blue-600 bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg hover:bg-blue-100 transition-colors flex items-center shadow-sm"><i class="fa-solid fa-microscope mr-2"></i> Strategic Analysis</button></div>
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="overflow-x-auto relative">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-100">
+                            <tr><th class="sticky-col px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Category</th><th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Pattern</th><th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Why it works</th><th class="px-6 py-3 text-left text-xs font-bold text-blue-600 uppercase">How the 1% do it</th><th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Impact</th></tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200 text-sm">
+                            <tr><td class="sticky-col px-6 py-4 font-bold text-gray-900">Offer</td><td class="px-6 py-4 text-gray-500">Owner-Independent OS</td><td class="px-6 py-4 text-gray-600">Creates high switching costs.</td><td class="px-6 py-4 text-blue-700 font-medium bg-blue-50">Productize services into a proprietary OS.</td><td class="px-6 py-4 text-gray-600">LTV > $1M</td></tr>
+                            <tr><td class="sticky-col px-6 py-4 font-bold text-gray-900">Revenue Model</td><td class="px-6 py-4 text-gray-500">Setup + Rev Share</td><td class="px-6 py-4 text-gray-600">Aligns pricing with value.</td><td class="px-6 py-4 text-blue-700 font-medium bg-blue-50">Charge cost-recovery + % of Net New Revenue.</td><td class="px-6 py-4 text-gray-600">NRR > 120%</td></tr>
+                            <!-- NEW ROWS -->
+                            <tr><td class="sticky-col px-6 py-4 font-bold text-gray-900">Fulfillment</td><td class="px-6 py-4 text-gray-500">AI-First Execution</td><td class="px-6 py-4 text-gray-600">Zero marginal cost of replication.</td><td class="px-6 py-4 text-blue-700 font-medium bg-blue-50">Replace junior staff with Agent Swarms.</td><td class="px-6 py-4 text-gray-600">Margins > 80%</td></tr>
+                            <tr><td class="sticky-col px-6 py-4 font-bold text-gray-900">Retention</td><td class="px-6 py-4 text-gray-500">Predictive Telemetry</td><td class="px-6 py-4 text-gray-600">Fixes churn before it happens.</td><td class="px-6 py-4 text-blue-700 font-medium bg-blue-50">Monitor usage signals, not just NPS.</td><td class="px-6 py-4 text-gray-600">Churn < 1%</td></tr>
+                            <tr><td class="sticky-col px-6 py-4 font-bold text-gray-900">Valuation</td><td class="px-6 py-4 text-gray-500">Asset Class</td><td class="px-6 py-4 text-gray-600">Investors buy IP, not jobs.</td><td class="px-6 py-4 text-blue-700 font-medium bg-blue-50">Valued on EBITDA (Platform) vs SDE.</td><td class="px-6 py-4 text-gray-600">10x Exit</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 4. TOP PLAYS MENU (PRESERVED) -->
+        <div id="top-plays" class="tab-content p-4 md:p-8 max-w-7xl mx-auto pb-24">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">Top Plays Menu</h2>
+                <div class="flex flex-wrap gap-2 mt-4 md:mt-0" id="play-filters">
+                    <button onclick="filterPlays('all')" class="filter-btn active px-3 py-1 bg-white border border-gray-300 rounded-full text-xs hover:bg-gray-50 transition-colors">All</button>
+                    <button onclick="filterPlays('offer')" class="filter-btn px-3 py-1 bg-white border border-gray-300 rounded-full text-xs hover:bg-gray-50 transition-colors">Offer</button>
+                    <button onclick="filterPlays('sales')" class="filter-btn px-3 py-1 bg-white border border-gray-300 rounded-full text-xs hover:bg-gray-50 transition-colors">Sales</button>
+                    <button onclick="filterPlays('retention')" class="filter-btn px-3 py-1 bg-white border border-gray-300 rounded-full text-xs hover:bg-gray-50 transition-colors">Retention</button>
+                    <button onclick="filterPlays('moats')" class="filter-btn px-3 py-1 bg-white border border-gray-300 rounded-full text-xs hover:bg-gray-50 transition-colors">Moats</button>
+                    <button onclick="filterPlays('leadgen')" class="filter-btn px-3 py-1 bg-white border border-gray-300 rounded-full text-xs hover:bg-gray-50 transition-colors">Lead Gen</button>
+                    <button onclick="filterPlays('fulfillment')" class="filter-btn px-3 py-1 bg-white border border-gray-300 rounded-full text-xs hover:bg-gray-50 transition-colors">Fulfillment</button>
+                    <button onclick="filterPlays('monetization')" class="filter-btn px-3 py-1 bg-white border border-gray-300 rounded-full text-xs hover:bg-gray-50 transition-colors">Monetization</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="plays-grid"></div>
+        </div>
+
+        <!-- 5. BENCHMARKS & GAPS (PRESERVED) -->
+        <div id="benchmarks" class="tab-content p-4 md:p-8 max-w-7xl mx-auto pb-24"><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div onclick="openStory('bench_unit_econ')" class="bg-white p-6 rounded-xl border border-gray-200 card-interactive cursor-pointer group hover:border-blue-300 transition-all"><div class="flex justify-between items-center mb-4"><h3 class="font-bold text-lg text-gray-800">Unit Economics</h3><i class="fa-solid fa-scale-balanced text-blue-500 text-xl group-hover:scale-110 transition-transform"></i></div><table class="w-full text-sm"><thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr><th class="px-2 py-2 text-left">Metric</th><th class="px-2 py-2 text-left">Good</th><th class="px-2 py-2 text-left text-blue-600 font-bold">Top Decile</th></tr></thead><tbody class="divide-y divide-gray-100"><tr><td class="px-2 py-3">CAC Payback</td><td class="px-2 py-3 text-gray-500">6-9 Mo</td><td class="px-2 py-3 font-bold text-blue-600">≤ 3 Mo</td></tr><tr><td class="px-2 py-3">LTV / CAC</td><td class="px-2 py-3 text-gray-500">3:1</td><td class="px-2 py-3 font-bold text-blue-600">≥ 5:1</td></tr><tr><td class="px-2 py-3">Gross Margins</td><td class="px-2 py-3 text-gray-500">50%</td><td class="px-2 py-3 font-bold text-blue-600">≥ 70%</td></tr></tbody></table><div class="mt-4 text-xs text-center text-blue-500 font-medium">Click for Deep Dive Analysis</div></div><div onclick="openStory('bench_sales_ret')" class="bg-white p-6 rounded-xl border border-gray-200 card-interactive cursor-pointer group hover:border-green-300 transition-all"><div class="flex justify-between items-center mb-4"><h3 class="font-bold text-lg text-gray-800">Sales & Retention</h3><i class="fa-solid fa-users-viewfinder text-green-500 text-xl group-hover:scale-110 transition-transform"></i></div><table class="w-full text-sm"><thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr><th class="px-2 py-2 text-left">Metric</th><th class="px-2 py-2 text-left">Good</th><th class="px-2 py-2 text-left text-green-600 font-bold">Top Decile</th></tr></thead><tbody class="divide-y divide-gray-100"><tr><td class="px-2 py-3">Close Rate</td><td class="px-2 py-3 text-gray-500">15-20%</td><td class="px-2 py-3 font-bold text-green-600">≥ 25%</td></tr><tr><td class="px-2 py-3">Gross Retention</td><td class="px-2 py-3 text-gray-500">85%</td><td class="px-2 py-3 font-bold text-green-600">≥ 93%</td></tr><tr><td class="px-2 py-3">NRR</td><td class="px-2 py-3 text-gray-500">100%</td><td class="px-2 py-3 font-bold text-green-600">≥ 102%</td></tr></tbody></table><div class="mt-4 text-xs text-center text-green-500 font-medium">Click for Deep Dive Analysis</div></div></div></div>
+        <div id="gaps" class="tab-content p-4 md:p-8 max-w-7xl mx-auto pb-24"><div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8"><div onclick="openStory('gap_execution')" class="bg-amber-50 p-6 rounded-xl border border-amber-100 card-interactive cursor-pointer hover:border-amber-300 transition-all"><h3 class="font-bold text-amber-800 mb-3 text-lg flex items-center"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Execution Gaps</h3><ul class="space-y-3 text-sm text-amber-900"><li><strong>Validation Gap:</strong> Fear of performance pricing.</li><li><strong>Tech Stack Gap:</strong> Lack of agentic engineering talent.</li></ul><div class="mt-4 pt-4 border-t border-amber-200 text-xs text-amber-700 font-bold">Click to view fixes</div></div><div onclick="openStory('risk_market')" class="bg-red-50 p-6 rounded-xl border border-red-100 card-interactive cursor-pointer hover:border-red-300 transition-all"><h3 class="font-bold text-red-800 mb-3 text-lg flex items-center"><i class="fa-solid fa-shield-halved mr-2"></i>Critical Risks</h3><ul class="space-y-3 text-sm text-red-900"><li><strong>Competitive:</strong> Big 4 entering the space.</li><li><strong>Tech:</strong> LLM Commoditization.</li></ul><div class="mt-4 pt-4 border-t border-red-200 text-xs text-red-700 font-bold">Click to view mitigation</div></div><div onclick="openStory('next_steps_protocol')" class="bg-blue-50 p-6 rounded-xl border border-blue-100 card-interactive cursor-pointer hover:border-blue-300 transition-all"><h3 class="font-bold text-blue-800 mb-3 text-lg flex items-center"><i class="fa-solid fa-forward mr-2"></i>Protocol</h3><ul class="space-y-3 text-sm text-blue-900"><li><strong>Immediate:</strong> "Whale" upsell audit.</li><li><strong>Month 1:</strong> Launch Paid Diagnostic.</li></ul><div class="mt-4 pt-4 border-t border-blue-200 text-xs text-blue-700 font-bold">Click to view timeline</div></div></div></div>
+
+        <!-- FOOTER -->
+        <footer class="bg-white border-t border-gray-200 mt-12 py-8 px-4 md:px-8">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center text-sm text-gray-500">
+                <div class="mb-4 md:mb-0 text-center md:text-left">
+                    <p class="font-semibold text-gray-700">&copy; 2025 1% Playbook. All rights reserved.</p>
+                    <p class="text-xs mt-1">Designed by <span class="font-medium text-gray-700">Ryan Elcock</span></p>
+                </div>
+                <div class="text-center md:text-right max-w-md">
+                    <p class="text-xs italic bg-gray-100 px-3 py-2 rounded-lg border border-gray-200">
+                        <i class="fa-solid fa-circle-info mr-1 text-blue-400"></i> Disclaimer: This simulation is for educational purposes only.
+                    </p>
+                </div>
+            </div>
+        </footer>
+
+    </main>
+    
+    <!-- STORY MODAL -->
+    <div id="story-modal" class="hidden-modal fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-gray-900 bg-opacity-75 backdrop-blur-sm transition-opacity" onclick="closeStory()"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden transform transition-all scale-100 flex flex-col max-h-[90vh]">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
+                <h3 id="modal-title" class="text-lg font-bold text-gray-900">Insight</h3>
+                <button onclick="closeStory()" class="text-gray-400 hover:text-gray-600 transition-colors p-2 rounded-full hover:bg-gray-100">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto story-content-box"><div id="modal-content" class="prose prose-sm max-w-none text-gray-600"></div></div>
+            <div class="bg-gray-50 px-6 py-4 border-t border-gray-100 text-center shrink-0"><button onclick="closeStory()" class="w-full bg-blue-600 text-white font-medium py-3 rounded-xl hover:bg-blue-700 transition shadow-lg shadow-blue-200">Got it</button></div>
+        </div>
+    </div>
+
+    <script>
+        // Declarations
+        let inputs = {};
+        let displays = {};
+        let chartInstance = null;
+
+        const plays = [
+            { id: 'offer', category: 'offer', title: 'Fractional Co-Founder', desc: 'Charge Setup + Retainer + % of Growth. Aligns incentives and uncaps LTV.', impact: 'High', durability: 'High', score: 90, storyKey: 'play_offer' },
+            { id: 'sales', category: 'sales', title: 'Revenue Leak Audit', desc: 'Sell a diagnostic first ($2.5k). Lowers CAC and funds ad spend instantly.', impact: 'Med', durability: 'Med', score: 85, storyKey: 'play_sales' },
+            { id: 'retention', category: 'retention', title: 'Predictive Churn AI', desc: 'Use health scores to flag at-risk clients 90 days out.', impact: 'High', durability: 'High', score: 88, storyKey: 'play_retention' },
+            { id: 'leadgen', category: 'leadgen', title: 'The Trojan Horse Event', desc: 'Focus 80% of budget on small, high-value dinners vs broad ads.', impact: 'Med', durability: 'Low', score: 75, storyKey: 'play_leadgen' },
+            { id: 'fulfillment', category: 'fulfillment', title: 'Owner-Independent OS', desc: 'Install assets that run without you. Increases transferrable value.', impact: 'High', durability: 'High', score: 92, storyKey: 'play_fulfillment' },
+            { id: 'monetization', category: 'monetization', title: 'The "Success Tax"', desc: 'Charge per agent action or outcome to align with value.', impact: 'High', durability: 'Med', score: 80, storyKey: 'play_monetization' },
+            { id: 'moats', category: 'moats', title: 'Data Network Effects', desc: 'Pool client data to train superior industry models.', impact: 'High', durability: 'V. High', score: 95, storyKey: 'play_moats' },
+            { id: 'sales2', category: 'sales', title: 'Consultative Velocity', desc: 'optimize for deal velocity (<45 days) using interactive demos.', impact: 'Med', durability: 'Med', score: 82, storyKey: 'play_sales2' }
+        ];
+
+        function renderPlays(filter) {
+            const container = document.getElementById('plays-grid');
+            if(!container) return;
+            container.innerHTML = '';
+            const filtered = filter === 'all' ? plays : plays.filter(p => p.category === filter);
+            filtered.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'bg-white p-5 rounded-xl shadow-sm border border-gray-200 card-interactive border-l-4 ' + getBorderColor(p.category);
+                div.onclick = () => openStory(p.storyKey); 
+                div.innerHTML = `<div class="flex justify-between items-start mb-2"><span class="text-xs font-bold uppercase text-gray-500 tracking-wide">${p.category}</span><span class="text-xs font-bold text-gray-400">Score: ${p.score}</span></div><h4 class="font-bold text-lg text-gray-900 mb-2">${p.title}</h4><p class="text-sm text-gray-600 mb-3">${p.desc}</p><div class="flex space-x-3 text-xs"><span class="px-2 py-1 bg-gray-100 rounded text-gray-600">Impact: <strong>${p.impact}</strong></span><span class="px-2 py-1 bg-gray-100 rounded text-gray-600">Durability: <strong>${p.durability}</strong></span></div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function getBorderColor(cat) {
+            const map = { offer: 'border-blue-500', sales: 'border-green-500', retention: 'border-purple-500', leadgen: 'border-yellow-500', moats: 'border-red-500', fulfillment: 'border-indigo-500', monetization: 'border-yellow-500' };
+            return map[cat] || 'border-gray-500';
+        }
+
+        function filterPlays(cat) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active', 'bg-blue-600', 'text-white', 'border-blue-600'));
+            if(event && event.target) event.target.classList.add('active', 'bg-blue-600', 'text-white', 'border-blue-600');
+            renderPlays(cat);
+        }
+
+        const scenarios = {
+            trap: { start: 10000, growth: 5000, churn: 5.0, expansion: 0.0, msg: "The Trap: Failure is guaranteed. Churn eats growth." },
+            grind: { start: 20000, growth: 15000, churn: 3.0, expansion: 0.0, msg: "The Grind: You work harder, but still hit a ceiling." },
+            '1pct': { start: 50000, growth: 35000, churn: 1.0, expansion: 4.0, msg: "The 1% Path: Compounding growth breaks the ceiling." }
+        };
+
+        const storyContent = {
+            // --- UPDATED: SCENARIO PLANNER LIVE INPUTS (EXPANDED & DETAILED) ---
+            'input_start': `
+                <div class="flex items-center mb-6 border-b pb-4"><div class="bg-blue-100 p-4 rounded-full text-blue-600 mr-4"><i class="fa-solid fa-play text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Start MRR: The Pivot Point</h2><p class="text-sm text-gray-500">Your launchpad for growth.</p></div></div>
+                <h4 class="font-bold text-gray-800 mb-2">What this is</h4>
+                <p class="text-sm text-gray-600 mb-4">This represents your starting Monthly Recurring Revenue. It sets the baseline for the simulation.</p>
+                <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <h5 class="font-bold text-blue-900 mb-2">Why it matters:</h5>
+                    <p class="text-sm text-blue-800">The simulation compares <strong>starting from scratch ($0)</strong> vs. <strong>pivoting an existing agency ($50k)</strong>. Pivoting is exponentially faster because it allows you to bypass the 'death valley' of early cash flow. However, pivoting only works if you fix the retention leaks first; otherwise, you are just scaling a broken model.</p>
+                </div>
+            `,
+            'input_growth': `
+                 <div class="flex items-center mb-6 border-b pb-4"><div class="bg-blue-100 p-4 rounded-full text-blue-600 mr-4"><i class="fa-solid fa-rocket text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Sales Velocity: Hunting Whales</h2><p class="text-sm text-gray-500">The speed of new customer acquisition.</p></div></div>
+                 <h4 class="font-bold text-gray-800 mb-2">What this is</h4>
+                 <p class="text-sm text-gray-600 mb-4">This represents the net new Monthly Recurring Revenue (MRR) added each month from new clients.</p>
+                 <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <h5 class="font-bold text-blue-900 mb-2">Why it matters:</h5>
+                    <p class="text-sm text-blue-800">In the '1% Playbook', we don't chase small $2k retainers (Minnows). We hunt <strong>'Whales'</strong>—Enterprise Operating System deals worth $15k-$35k/mo. High velocity ($35k/mo+) allows you to outpace churn in the early stages and requires fewer total deals to hit the $1M/mo goal.</p>
+                </div>
+            `,
+            'input_churn': `
+                 <div class="flex items-center mb-6 border-b pb-4"><div class="bg-red-100 p-4 rounded-full text-red-600 mr-4"><i class="fa-solid fa-bucket text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Churn: The Silent Killer</h2><p class="text-sm text-gray-500">The math of the leaky bucket.</p></div></div>
+                 <h4 class="font-bold text-gray-800 mb-2">What this is</h4>
+                 <p class="text-sm text-gray-600 mb-4">The percentage of your total recurring revenue that cancels or downgrades every month.</p>
+                 <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                    <h5 class="font-bold text-red-900 mb-2">Why it matters:</h5>
+                    <p class="text-sm text-red-800"><strong>5% monthly churn means you lose ~50% of your business every year.</strong> It creates a mathematical ceiling at roughly 20x your monthly sales volume. To hit $1M/mo, you must get this under 1% by becoming 'Infrastructure' (essential) rather than a 'Vendor' (optional).</p>
+                </div>
+            `,
+            'input_expansion': `
+                 <div class="flex items-center mb-6 border-b pb-4"><div class="bg-green-100 p-4 rounded-full text-green-600 mr-4"><i class="fa-solid fa-arrow-trend-up text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Expansion (NRR): The Hockey Stick</h2><p class="text-sm text-gray-500">The variable that unlocks infinity.</p></div></div>
+                 <h4 class="font-bold text-gray-800 mb-2">What this is</h4>
+                 <p class="text-sm text-gray-600 mb-4">The percentage growth of your *existing* book of business (Upsells, Cross-sells, RevShare) *before* counting new sales.</p>
+                 <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                    <h5 class="font-bold text-green-900 mb-2">Why it matters:</h5>
+                    <p class="text-sm text-green-800">This is the secret weapon. If <strong>Expansion % > Churn %</strong>, your revenue grows automatically even if you stop selling new logos. Traditional agencies have 0% expansion. 1% Partners have 4%+ MoM expansion via performance pricing, creating an uncapped growth curve.</p>
+                </div>
+            `,
+
+            // --- PRESERVED SECTIONS (EXEC SUMMARY, SNAPSHOT, PLAYS, BENCHMARKS, GAPS) ---
+            'model_logic': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-blue-100 p-4 rounded-full text-blue-600 mr-4"><i class="fa-solid fa-chart-line text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Success Probability Analysis</h2><p class="text-sm text-gray-500">Why the math works (or doesn't).</p></div></div><h4 class="font-bold text-red-600 mb-2">1. Why Baseline = 0% Probability?</h4><p class="text-sm text-gray-600 mb-2">The "0%" isn't a glitch; it's physics. Every linear business hits a <strong>Churn Ceiling</strong> where <em>Churn Loss = New Sales</em>.</p><div class="bg-red-50 p-4 rounded-lg border border-red-200 mb-4 font-mono text-xs">If Sales = $10k/mo and Churn = 5%...<br>Ceiling = $10k / 0.05 = <strong>$200,000/mo</strong></div><p class="text-sm text-gray-600 mb-4">Since the mathematical ceiling ($200k) is far below your goal ($1M), the probability of hitting it is 0%.</p><h4 class="font-bold text-green-600 mb-2">2. Factors that Increase Probability</h4><ul class="list-disc pl-5 space-y-2 text-sm text-gray-600 mb-4"><li><strong>Pivot (Start MRR):</strong> Starting at $50k skips the first 12 months of the "Grind" phase.</li><li><strong>Velocity (Sales):</strong> Moving from $2k retainers to $35k Enterprise deals shifts the slope of the line upwards.</li><li><strong>Expansion (The Key):</strong> If Expansion % > Churn %, there is <strong>no ceiling</strong>. Growth becomes exponential. This is the only path to $1M/mo.</li></ul><h4 class="font-bold text-blue-600 mb-2">3. Best Courses of Action</h4><div class="space-y-3"><div class="flex items-start"><div class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 mr-3 shrink-0">1</div><div><h5 class="font-bold text-sm text-gray-900">Shift to "Fractional Co-Founder"</h5><p class="text-sm text-gray-600">Stop charging fees. Start taking 10-20% of Net New Revenue (Equity/RevShare).</p></div></div><div class="flex items-start"><div class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 mr-3 shrink-0">2</div><div><h5 class="font-bold text-sm text-gray-900">Sell Diagnostics</h5><p class="text-sm text-gray-600">Charge $2.5k for an audit. This funds your CAC instantly, allowing you to scale ads infinitely.</p></div></div><div class="flex items-start"><div class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 mr-3 shrink-0">3</div><div><h5 class="font-bold text-sm text-gray-900">Predictive Churn AI</h5><p class="text-sm text-gray-600">Use data to stop churn before it happens. If Churn > 1%, the bucket leaks too fast to fill.</p></div></div></div>`,
+            'es_efficiency_restored': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-blue-100 p-4 rounded-full text-blue-600 mr-4"><i class="fa-solid fa-gauge-high text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Efficiency: 3-Month Payback</h2><p class="text-sm text-gray-500">How to liquidiate ad spend instantly.</p></div></div><h4 class="font-bold text-gray-800 mb-2">1. The Problem</h4><p class="text-sm text-gray-600 mb-4">Agencies typically wait 9-12 months to recover CAC. This creates a cash flow valley that kills scaling.</p><h4 class="font-bold text-blue-800 mb-2">2. How They Do It: The "Paid Diagnostic"</h4><p class="text-sm text-gray-600 mb-3">Top firms sell a $2.5k-$5k audit *before* the main contract.</p><ul class="list-disc pl-5 space-y-2 text-sm text-gray-600"><li><strong>Sell the Audit:</strong> Charge $2.5k-$5k for a "Revenue Leak Audit" or "AI Readiness Assessment."</li><li><strong>Fund the Funnel:</strong> Use this revenue to pay for the ads that generated the lead. Net CAC becomes $0.</li><li><strong>High Velocity Sales:</strong> Diagnostics close faster (7-14 days) than 12-month contracts (60-90 days), increasing sales velocity.</li></ul>`,
+            'es_expansion_restored': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-green-100 p-4 rounded-full text-green-600 mr-4"><i class="fa-solid fa-arrow-trend-up text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Expansion: 120% NRR</h2><p class="text-sm text-gray-500">Growth without selling new logos.</p></div></div><h4 class="font-bold text-gray-800 mb-2">1. The Standard</h4><p class="text-sm text-gray-600 mb-4">Most service businesses have NRR < 100% (churn eats growth).</p><h4 class="font-bold text-green-800 mb-2">2. How They Do It: Performance Pricing</h4><p class="text-sm text-gray-600 mb-3">Align fees with client success metrics.</p><ul class="list-disc pl-5 space-y-2 text-sm text-gray-600"><li><strong>Ad Spend %:</strong> As client scales spend, your fee scales.</li><li><strong>Rev Share:</strong> Take 10% of Net New Revenue.</li><li><strong>Outcome:</strong> Your "Base" revenue grows automatically every year.</li></ul>`,
+            'es_durability_restored': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-purple-100 p-4 rounded-full text-purple-600 mr-4"><i class="fa-solid fa-shield-halved text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Durability: 93% Retention</h2><p class="text-sm text-gray-500">Creating high switching costs.</p></div></div><h4 class="font-bold text-gray-800 mb-2">1. The Relationship Trap</h4><p class="text-sm text-gray-600 mb-4">Traditional agencies rely on relationships. If the contact leaves, you get fired.</p><h4 class="font-bold text-purple-800 mb-2">2. How They Do It: Embedded OS & Predictive AI</h4><p class="text-sm text-gray-600 mb-3">Install proprietary workflows/software into their daily ops.</p><ul class="list-disc pl-5 space-y-2 text-sm text-gray-600"><li><strong>Embedded "Business OS":</strong> Install your software/workflows so deeply into their operations (CRM, ERP, Slack) that removing you would break their business logic.</li><li><strong>Predictive AI:</strong> Don't wait for cancellation emails. Monitor "Health Signals" (login frequency, feature usage). If usage drops, intervene 90 days before the churn event.</li></ul>`,
+            'es_path_1_restored': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-blue-100 p-4 rounded-full text-blue-600 mr-4"><i class="fa-solid fa-code-branch text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Step 1: IP Extraction Protocol</h2><p class="text-sm text-gray-500">Productizing your service.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Goal:</strong> Stop selling "Rent-a-Brain" consulting. Start selling "Installed Assets."</p><div class="bg-gray-50 p-4 rounded-lg border border-gray-200"><h5 class="font-bold text-gray-800 mb-2">The 3-Step Extraction:</h5><ol class="list-decimal pl-5 space-y-2 text-sm text-gray-600"><li><strong>Audit:</strong> Record 1 week of delivery. Tag tasks "High Skill" (Strategy) or "Low Skill" (Execution).</li><li><strong>Codify:</strong> Take the "Low Skill" tasks (80% of volume) and turn them into Python scripts, Zapier workflows, or Agentic Chains.</li><li><strong>Package:</strong> Wrap this code into a unified "Operating System." You now sell the *License* to this OS, plus a retainer for the "High Skill" strategy.</li></ol></div></div>`,
+            'es_path_2_restored': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-green-100 p-4 rounded-full text-green-600 mr-4"><i class="fa-solid fa-rocket text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Step 2: Infinite Velocity Model</h2><p class="text-sm text-gray-500">Scaling ads for free.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Goal:</strong> Acquire customers for $0 net cost so you can scale marketing indefinitely.</p><div class="bg-green-50 p-4 rounded-lg border border-green-200"><h5 class="font-bold text-green-800 mb-2">The SLO Mechanism:</h5><ul class="list-disc pl-5 space-y-2 text-sm text-green-900"><li><strong>The Front-End:</strong> Sell a "Paid Diagnostic" for $2,500. It delivers high value (Audit + Roadmap) but requires low labor delivery.</li><li><strong>The Math:</strong> Spend $2,500 on Ads -> Get 1 Diagnostic Sale ($2,500).</li><li><strong>The Result:</strong> You have a list of qualified buyers who trust you, acquired for free. Convert 30% of them to the $50k/year backend.</li></ul></div></div>`,
+            'es_path_3_restored': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-purple-100 p-4 rounded-full text-purple-600 mr-4"><i class="fa-solid fa-radar text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Step 3: Telemetry-Based Retention</h2><p class="text-sm text-gray-500">Data-driven account management.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Goal:</strong> Move retention from "Reactive Firefighting" to "Proactive Engineering."</p><div class="bg-purple-50 p-4 rounded-lg border border-purple-200"><h5 class="font-bold text-purple-800 mb-2">The "Heartbeat" Dashboard:</h5><ul class="list-disc pl-5 space-y-2 text-sm text-purple-900"><li><strong>Ignore NPS:</strong> Happy clients churn. Engaged clients stay.</li><li><strong>Track Usage:</strong> Monitor log-ins, reports generated, and features used.</li><li><strong>The Tripwire:</strong> If usage drops by 20% week-over-week, fire a Slack alert to the Success Team.</li><li><strong>The Save:</strong> Call the client immediately with a "Strategy Optimization" (not a check-in). Save them before they realize they are disengaged.</li></ul></div></div>`,
+            'es_shift': `<div class="space-y-6"><div class="border-b pb-4"><h2 class="text-2xl font-bold text-blue-900">The Great Divergence</h2><p class="text-gray-600">Why the agency model is breaking, and what replaces it.</p></div><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="bg-red-50 p-5 rounded-xl border border-red-100"><h4 class="font-bold text-red-800 mb-2 flex items-center"><i class="fa-solid fa-person-digging mr-2"></i> The Old Way: Labor Arbitrage</h4><p class="text-sm text-gray-700 mb-3"><strong>Mechanism:</strong> You buy human time at cost and resell it at a markup.</p><ul class="text-xs text-red-900 space-y-2 list-disc pl-4"><li><strong>Constraint:</strong> Revenue is linearly tied to headcount.</li><li><strong>Risk:</strong> "Key Person Risk" – talent leaves, clients leave.</li><li><strong>Ceiling:</strong> Margins erode as management overhead grows.</li></ul></div><div class="bg-emerald-50 p-5 rounded-xl border border-emerald-100"><h4 class="font-bold text-emerald-800 mb-2 flex items-center"><i class="fa-solid fa-microchip mr-2"></i> The New Way: Asset Creation</h4><p class="text-sm text-gray-700 mb-3"><strong>Mechanism:</strong> You build an "Operating System" once and install it infinite times.</p><ul class="text-xs text-emerald-900 space-y-2 list-disc pl-4"><li><strong>Leverage:</strong> Revenue is decoupled from headcount ($1M+ Rev/Employee).</li><li><strong>Moat:</strong> Data & Integration lock-in (High switching costs).</li><li><strong>Upside:</strong> Margins expand as you scale (economies of scale).</li></ul></div></div><div class="bg-gray-50 p-6 rounded-xl border border-gray-200"><h3 class="font-bold text-gray-800 mb-4 text-lg">The Valuation Arbitrage</h3><div class="flex items-center justify-between gap-4 text-center"><div class="text-center w-1/2"><div class="text-3xl font-bold text-gray-400">1x</div><div class="text-xs uppercase font-bold text-gray-500">Revenue (Agency)</div></div><div class="text-2xl text-blue-500"><i class="fa-solid fa-arrow-right-long"></i></div><div class="text-center w-1/2"><div class="text-3xl font-bold text-blue-600">8-12x</div><div class="text-xs uppercase font-bold text-blue-700">EBITDA (Platform)</div></div></div><p class="text-xs text-center text-gray-500 mt-3"><em>Source: 2025 SaaS & Service Valuation Benchmarks</em></p></div></div>`,
+            'snapshot_logic': `<div class="flex items-center mb-4"><div class="bg-blue-100 p-3 rounded-full text-blue-600 mr-3"><i class="fa-solid fa-table-columns text-xl"></i></div><div><h4 class="font-bold text-gray-900">Understanding the 1% Delta</h4></div></div><p class="mb-3 text-sm text-gray-600">This table isn't just a comparison of features; it's a comparison of <strong>Business Physics</strong>.</p><h5 class="font-bold text-blue-800 mt-4">1. The Core Deliverable Shift</h5><p class="mb-3 text-sm text-gray-600"><strong>Traditional (Labor):</strong> You sell hours. Revenue is capped by headcount.<br><strong>1% Partner (Asset):</strong> You install a system. Revenue is decoupled from headcount.</p><h5 class="font-bold text-blue-800 mt-4">2. The Moat</h5><p class="mb-3 text-sm text-gray-600"><strong>Traditional:</strong> Relationship moat (fragile).<br><strong>1% Partner:</strong> Integration moat (sticky). Removing you breaks their business logic.</p><div class="bg-blue-50 p-3 rounded text-sm text-blue-900 mt-4"><strong>Strategic Takeaway:</strong> Don't try to be a "Better Agency." Be a "Different Category."</div>`,
+            'es_valuation': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-purple-100 p-4 rounded-full text-purple-600 mr-4"><i class="fa-solid fa-sack-dollar text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The Wealth Multiplier</h2><p class="text-sm text-gray-500">Why your revenue quality matters more than quantity.</p></div></div><h4 class="font-bold text-gray-800 mb-3">1. The "Key Person" Discount</h4><p class="text-sm text-gray-600 mb-4">Traditional agencies are valued based on <strong>SDE</strong>, typically 1x Revenue.</p><h4 class="font-bold text-gray-800 mb-3">2. The "Platform" Premium</h4><p class="text-sm text-gray-600 mb-4">1% Partners are valued on <strong>EBITDA multiples (8-12x)</strong>.</p><div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-6"><h5 class="font-bold text-xs uppercase text-gray-500 mb-2">The Valuation Bridge</h5><table class="w-full text-sm"><tr class="border-b"><td class="py-2"><strong>Metric</strong></td><td class="py-2 text-red-600">Agency</td><td class="py-2 text-purple-600">Partner</td></tr><tr class="border-b"><td class="py-2">Contract</td><td class="py-2">Month-to-Month</td><td class="py-2">Annual Recurring</td></tr><tr class="border-b"><td class="py-2">Churn</td><td class="py-2">5-10% / mo</td><td class="py-2">< 1% / mo</td></tr><tr class="border-b"><td class="py-2">Gross Margin</td><td class="py-2">40%</td><td class="py-2">80%</td></tr><tr><td class="py-2"><strong>Exit Multiple</strong></td><td class="py-2"><strong>0.8x - 1.2x Rev</strong></td><td class="py-2"><strong>8x - 12x EBITDA</strong></td></tr></table></div>`,
+            'es_efficiency': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-blue-100 p-4 rounded-full text-blue-600 mr-4"><i class="fa-solid fa-gauge-high text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The Margin Explosion</h2><p class="text-sm text-gray-500">Decoupling revenue from headcount.</p></div></div><h4 class="font-bold text-gray-800 mb-3">The "Human Glue" Trap</h4><p class="text-sm text-gray-600 mb-4">In a traditional agency, "Human Glue" holds the service together.</p><h4 class="font-bold text-gray-800 mb-3">The "Code Glue" Advantage</h4><p class="text-sm text-gray-600 mb-4">1% Partners use "Code Glue." AI Agents handle the fulfillment. The marginal cost is near zero.</p><div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"><div class="border border-red-200 bg-red-50 p-4 rounded-lg"><h5 class="font-bold text-red-800 text-sm mb-2">Agency P&L</h5><ul class="text-xs text-red-900 space-y-1"><li>• Revenue: $100k</li><li>• Staff Costs: $55k</li><li>• Ops Costs: $10k</li><li>• <strong>Net Profit: $35k (35%)</strong></li></ul></div><div class="border border-green-200 bg-green-50 p-4 rounded-lg"><h5 class="font-bold text-green-800 text-sm mb-2">Partner P&L</h5><ul class="text-xs text-green-900 space-y-1"><li>• Revenue: $100k</li><li>• Staff Costs: $15k</li><li>• Compute Costs: $5k</li><li>• <strong>Net Profit: $80k (80%)</strong></li></ul></div></div>`,
+            'es_freedom': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-green-100 p-4 rounded-full text-green-600 mr-4"><i class="fa-solid fa-unlock-keyhole text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The Lifestyle Arbitrage</h2><p class="text-sm text-gray-500">Escaping the "Golden Handcuffs."</p></div></div><h4 class="font-bold text-gray-800 mb-3">The "Owner-Independent" Architecture</h4><p class="text-sm text-gray-600 mb-4">To achieve freedom, you must remove yourself from the three core loops:</p><div class="space-y-3 mb-6"><div class="flex items-start"><div class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold mr-3 mt-0.5">1</div><div class="text-sm text-gray-700"><strong>Tactical Loop (Fulfillment):</strong> Replaced by AI Agents.</div></div><div class="flex items-start"><div class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold mr-3 mt-0.5">2</div><div class="text-sm text-gray-700"><strong>Operational Loop (Management):</strong> Replaced by SOPs and a COO.</div></div><div class="flex items-start"><div class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold mr-3 mt-0.5">3</div><div class="text-sm text-gray-700"><strong>Strategic Loop (Growth):</strong> The only place the owner remains.</div></div></div>`,
+            'model_trap': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-red-100 p-4 rounded-full text-red-600 mr-4"><i class="fa-solid fa-ban text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The "Hamster Wheel" Trap</h2><p class="text-sm text-gray-500">Why the traditional agency model is designed to fail.</p></div></div><h4 class="font-bold text-red-700 mb-2">1. The Physics of the Ceiling</h4><div class="bg-red-50 p-4 rounded-lg border border-red-200 mb-4 font-mono text-sm">Ceiling = New Sales / Churn Rate<br><strong>$100,000 = $5,000 / 0.05</strong></div><p class="text-sm text-gray-600 mb-4">You are mathematically capped at $100k/mo. You cannot reach $1M because your churn bucket leaks as fast as you fill it.</p><h4 class="font-bold text-gray-800 mb-2">2. Diagnostic: Are you in The Trap?</h4><ul class="list-disc pl-5 space-y-2 text-sm text-gray-600 mb-4"><li>Founder-Led Sales.</li><li>"First of the Month" Dread.</li><li>Vendor Status.</li></ul><div class="bg-blue-50 p-5 rounded-xl border border-blue-200"><h4 class="font-bold text-blue-800 mb-2">The Exit Strategy</h4><p class="text-sm text-blue-900 mb-2">Fix the bucket first.</p></div>`,
+            'model_grind': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-amber-100 p-4 rounded-full text-amber-600 mr-4"><i class="fa-solid fa-person-running text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The "Agency Scale" Grind</h2><p class="text-sm text-gray-500">Success... with handcuffs.</p></div></div><h4 class="font-bold text-amber-700 mb-2">1. The Managerial Tax</h4><p class="text-sm text-gray-600 mb-4">As you scale, complexity scales <em>faster</em> than revenue.</p><div class="bg-amber-50 p-4 rounded-lg border border-amber-200 mb-4"><h5 class="font-bold text-xs uppercase text-amber-800 mb-2">The Profit Squeeze</h5><div class="grid grid-cols-2 gap-4 text-sm"><div><p class="font-bold text-gray-700">Small Agency</p><p class="text-green-600">Margin: 40%</p></div><div><p class="font-bold text-gray-700">Scaled Agency</p><p class="text-red-600">Margin: 15%</p></div></div></div><h4 class="font-bold text-gray-800 mb-2">2. Diagnostic: Are you in The Grind?</h4><ul class="list-disc pl-5 space-y-2 text-sm text-gray-700"><li>The Bottleneck.</li><li>Margin Erosion.</li><li>Commoditization.</li></ul><div class="bg-blue-50 p-5 rounded-xl border border-blue-200"><h4 class="font-bold text-blue-800 mb-2">The Exit Strategy</h4><p class="text-sm text-blue-900 mb-2">Decouple revenue from human effort.</p></div>`,
+            'model_1pct': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-emerald-100 p-4 rounded-full text-emerald-600 mr-4"><i class="fa-solid fa-rocket text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The 1% Path: The "Compound Asset"</h2><p class="text-sm text-gray-500">The only mathematical path to $1M/mo.</p></div></div><h4 class="font-bold text-emerald-700 mb-2">1. The "Hockey Stick" Math</h4><div class="bg-emerald-50 p-4 rounded-lg border border-emerald-200 mb-4 font-mono text-sm">Condition: Expansion (4%) > Churn (1%)<br><strong>Result: Infinite Ceiling</strong></div><h4 class="font-bold text-gray-800 mb-2">2. Diagnostic: Are you a 1% Partner?</h4><ul class="space-y-3 text-sm text-gray-700"><li class="flex items-start"><i class="fa-solid fa-check text-emerald-500 mt-1 mr-2"></i> <strong>Automated Expansion</strong></li><li class="flex items-start"><i class="fa-solid fa-check text-emerald-500 mt-1 mr-2"></i> <strong>Whale Clients</strong></li><li class="flex items-start"><i class="fa-solid fa-check text-emerald-500 mt-1 mr-2"></i> <strong>The Moat</strong></li></ul><div class="bg-blue-50 p-5 rounded-xl border border-blue-200"><h4 class="font-bold text-blue-800 mb-2">The Next Step</h4><p class="text-sm text-blue-900 mb-2">Focus on Enterprise Value and Exits.</p></div>`,
+            'bench_unit_econ': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-blue-100 p-4 rounded-full text-blue-600 mr-4"><i class="fa-solid fa-scale-balanced text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Unit Economics Analysis</h2><p class="text-sm text-gray-500">The Physics of Cash Flow.</p></div></div><div class="space-y-6"><div class="bg-gray-50 p-4 rounded-lg border border-gray-200"><h4 class="font-bold text-gray-800 mb-2">1. The "Payback" Velocity</h4><p class="text-sm text-gray-600 mb-3"><strong>The Standard:</strong> Most agencies wait 9-12 months to recover CAC. This means you are essentially "lending" money to your clients for a year. It freezes your ability to scale.</p><p class="text-sm text-gray-600"><strong>The 1% Standard (<= 3 Mo):</strong> By selling a "Paid Diagnostic" upfront, you liquidate 80-100% of your CAC on Day 1. This creates "Infinite Velocity"—you can reinvest ad spend immediately.</p></div><div class="bg-gray-50 p-4 rounded-lg border border-gray-200"><h4 class="font-bold text-gray-800 mb-2">2. Gross Margin Expansion</h4><p class="text-sm text-gray-600 mb-3"><strong>The Gap:</strong> Traditional margins are 40-50% because labor scales with revenue.</p><p class="text-sm text-gray-600"><strong>The Target (70%+):</strong> This is only possible if you decouple fulfillment from headcount. Using AI Agents for reporting, research, and basic execution allows you to serve 5x more clients with the same staff.</p></div></div>`,
+            'bench_sales_ret': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-green-100 p-4 rounded-full text-green-600 mr-4"><i class="fa-solid fa-users-viewfinder text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Sales & Retention Analysis</h2><p class="text-sm text-gray-500">The Compound Growth Drivers.</p></div></div><div class="space-y-6"><div><h4 class="font-bold text-gray-800 mb-2">1. The 102%+ NRR Holy Grail</h4><p class="text-sm text-gray-600">Net Revenue Retention > 100% means your business grows even if you stop selling. This is achieved through:</p><ul class="list-disc pl-5 space-y-2 text-sm text-gray-600 mt-2"><li><strong>Performance Pricing:</strong> Your fee scales with their ad spend or revenue.</li><li><strong>Seat Expansion:</strong> If you sell software, you expand to more departments.</li><li><strong>Cross-Sell:</strong> Selling a secondary "OS" module (e.g., adding Email Automation to a Paid Ads client).</li></ul></div><div><h4 class="font-bold text-gray-800 mb-2">2. Close Rate Physics</h4><p class="text-sm text-gray-600">Top performers hit 25%+ close rates not by being better closers, but by having a better <strong>Offer</strong>. Selling a "System" is easier than selling "Services" because it feels like an asset purchase to the buyer.</p></div></div>`,
+            'gap_execution': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-amber-100 p-4 rounded-full text-amber-600 mr-4"><i class="fa-solid fa-triangle-exclamation text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Execution Gaps</h2><p class="text-sm text-gray-500">Why most agencies fail to pivot.</p></div></div><div class="space-y-6"><div class="bg-amber-50 p-4 rounded-lg border border-amber-200"><h4 class="font-bold text-amber-900 mb-2">Gap 1: The "Performance Fear"</h4><p class="text-sm text-amber-800"><strong>The Issue:</strong> Agencies are afraid to charge based on results because they lack confidence in their delivery engine. They cling to retainers as a safety net.</p><p class="text-sm text-amber-800 mt-2"><strong>The Fix:</strong> Run a "Shadow Portfolio." Take 3 friendly clients and move them to a Performance Model (with a downside floor) for 90 days. Prove the math to yourself before rolling it out.</p></div><div class="bg-amber-50 p-4 rounded-lg border border-amber-200"><h4 class="font-bold text-amber-900 mb-2">Gap 2: The "Tech Talent" Void</h4><p class="text-sm text-amber-800"><strong>The Issue:</strong> Marketers don't know how to code AI agents.</p><p class="text-sm text-amber-800 mt-2"><strong>The Fix:</strong> Stop trying to hire full-time engineers. Hire a "Fractional AI Architect" (often found in the Replit/LangChain communities) to build your initial MVP assets.</p></div></div>`,
+            'risk_market': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-red-100 p-4 rounded-full text-red-600 mr-4"><i class="fa-solid fa-shield-halved text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Critical Risks Analysis</h2><p class="text-sm text-gray-500">Surviving the "AI Gold Rush".</p></div></div><div class="space-y-6"><div><h4 class="font-bold text-red-800 mb-2">Risk 1: The "Wrapper" Trap</h4><p class="text-sm text-gray-600"><strong>The Threat:</strong> If your value is just "accessing GPT-4 for the client," you will be wiped out when GPT-5 launches. OpenAI eats "wrappers" for breakfast.</p><p class="text-sm text-gray-600 mt-2"><strong>Mitigation:</strong> Vertical Integration. Don't just generate text; integrate into their CRM, their ERP, and their Support Desk. The *workflow integration* is the moat, not the AI model itself.</p></div><div><h4 class="font-bold text-red-800 mb-2">Risk 2: The "Race to the Bottom"</h4><p class="text-sm text-gray-600"><strong>The Threat:</strong> Low-end "AI Agencies" are flooding the market with cheap, broken automation.</p><p class="text-sm text-gray-600 mt-2"><strong>Mitigation:</strong> Move Up-Market. SMBs want cheap tools. Enterprises want "Compliance, Security, and Reliability." Position your OS as the "Enterprise-Grade" solution.</p></div></div>`,
+            'next_steps_protocol': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-blue-100 p-4 rounded-full text-blue-600 mr-4"><i class="fa-solid fa-list-check text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The 90-Day Protocol</h2><p class="text-sm text-gray-500">From Agency to Partner.</p></div></div><div class="space-y-4"><div class="flex items-start"><div class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 mr-3 shrink-0">1</div><div><h5 class="font-bold text-sm text-gray-900">Days 1-30: The Audit & Offer</h5><p class="text-sm text-gray-600">Analyze your top 3 case studies. Extract the common "System" you used. Package it as a visual roadmap. Stop selling "Marketing" and start selling "The [Name] System."</p></div></div><div class="flex items-start"><div class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 mr-3 shrink-0">2</div><div><h5 class="font-bold text-sm text-gray-900">Days 31-60: The Pilot Pivot</h5><p class="text-sm text-gray-600">Approach 3 existing clients. Offer to switch them to a "Partner Model" (lower base fee, higher upside). Use them to validate the math.</p></div></div><div class="flex items-start"><div class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 mr-3 shrink-0">3</div><div><h5 class="font-bold text-sm text-gray-900">Days 61-90: The Automation Sprint</h5><p class="text-sm text-gray-600">Hire a developer to automate the single most time-consuming task in your new System. This is your first "Installed Asset."</p></div></div></div>`,
+            // --- RESTORED: PLAYS DEEP DIVE CONTENT ---
+            'play_offer': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-blue-100 p-4 rounded-full text-blue-600 mr-4"><i class="fa-solid fa-handshake-simple text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The "Fractional Co-Founder" Offer</h2><p class="text-sm text-gray-500">From Vendor to Partner.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Concept:</strong> Stop charging for time. Start charging for <em>installed equity</em>. A fractional co-founder installs a "Growth System" (Asset) and takes a slice of the upside.</p><div class="bg-blue-50 p-4 rounded-lg border border-blue-200"><h5 class="font-bold text-blue-800 mb-2">The Deal Structure:</h5><ul class="list-disc pl-5 space-y-2 text-sm text-blue-900"><li><strong>Setup Fee ($15k):</strong> Covers the cost of installing the "OS" (Asset).</li><li><strong>Retainer ($5k/mo):</strong> Covers "Keep the lights on" maintenance.</li><li><strong>Performance (15% Net New Rev):</strong> This is where the wealth is made. It aligns incentives perfectly.</li></ul></div></div>`,
+            'play_sales': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-green-100 p-4 rounded-full text-green-600 mr-4"><i class="fa-solid fa-magnifying-glass-dollar text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The Revenue Leak Audit</h2><p class="text-sm text-gray-500">Fund your own acquisition.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Logic:</strong> Trying to sell a $50k/yr contract to a cold lead is hard. Selling a $2.5k "Insight" is easy.</p><div class="bg-green-50 p-4 rounded-lg border border-green-200"><h5 class="font-bold text-green-800 mb-2">The Play:</h5><ul class="list-disc pl-5 space-y-2 text-sm text-green-900"><li><strong>Step 1:</strong> Run ads for a "Revenue Leak Audit" (not "Marketing Services").</li><li><strong>Step 2:</strong> Deliver a high-value, automated report showing exactly where they are losing money.</li><li><strong>Step 3:</strong> The "Upsell" becomes a "Rescue Mission." You aren't selling; you are offering to fix the leaks you just proved exist.</li></ul></div></div>`,
+            'play_retention': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-purple-100 p-4 rounded-full text-purple-600 mr-4"><i class="fa-solid fa-heart-pulse text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Predictive Churn AI</h2><p class="text-sm text-gray-500">Fixing the leaky bucket.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Insight:</strong> Clients decide to leave 60-90 days before they send the email. They leave mentally first.</p><div class="bg-purple-50 p-4 rounded-lg border border-purple-200"><h5 class="font-bold text-purple-800 mb-2">The Telemetry Stack:</h5><ul class="list-disc pl-5 space-y-2 text-sm text-purple-900"><li><strong>Signal 1:</strong> Login frequency drops > 20%.</li><li><strong>Signal 2:</strong> "Key Feature" usage stops.</li><li><strong>Signal 3:</strong> Support ticket sentiment (analyzed by AI) turns negative.</li><li><strong>Action:</strong> If Score < 60, auto-trigger a "Strategic Review" call. Don't ask "how are things?"; say "I noticed X, here is the fix."</li></ul></div></div>`,
+            'play_leadgen': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-yellow-100 p-4 rounded-full text-yellow-600 mr-4"><i class="fa-solid fa-champagne-glasses text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The Trojan Horse Event</h2><p class="text-sm text-gray-500">High-status account-based marketing.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Shift:</strong> Stop buying Facebook leads. Start buying "Access."</p><div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200"><h5 class="font-bold text-yellow-800 mb-2">The Dinner Play:</h5><ul class="list-disc pl-5 space-y-2 text-sm text-yellow-900"><li><strong>Host:</strong> A private, 12-person dinner at a top-tier venue.</li><li><strong>Topic:</strong> "The Future of [Industry] AI" – Intellectual status bait.</li><li><strong>Guest List:</strong> 10 ideal prospects, 2 current "Evangelist" clients.</li><li><strong>The Close:</strong> No pitch. The 2 clients sell you to the 10 prospects over wine.</li></ul></div></div>`,
+            'play_fulfillment': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-indigo-100 p-4 rounded-full text-indigo-600 mr-4"><i class="fa-solid fa-boxes-packing text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Owner-Independent OS</h2><p class="text-sm text-gray-500">If you can't sell it, you don't own a business; you own a job.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Goal:</strong> Making the business transferrable.</p><div class="bg-indigo-50 p-4 rounded-lg border border-indigo-200"><h5 class="font-bold text-indigo-800 mb-2">The "Bus Factor" Fix:</h5><ul class="list-disc pl-5 space-y-2 text-sm text-indigo-900"><li><strong>Documentation:</strong> Every recurring task must have a Loom video and an SOP.</li><li><strong>Automation:</strong> If it happens > 3 times a week, code it (Python/Zapier).</li><li><strong>Delegation:</strong> If it requires judgment, hire a "Operator" (COO) to run the SOPs.</li></ul></div></div>`,
+            'play_monetization': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-emerald-100 p-4 rounded-full text-emerald-600 mr-4"><i class="fa-solid fa-money-bill-trend-up text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">The "Success Tax"</h2><p class="text-sm text-gray-500">Pricing for infinite upside.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Concept:</strong> Never cap your upside. If you create $10M in value, don't charge $50k.</p><div class="bg-emerald-50 p-4 rounded-lg border border-emerald-200"><h5 class="font-bold text-emerald-800 mb-2">Pricing Models:</h5><ul class="list-disc pl-5 space-y-2 text-sm text-emerald-900"><li><strong>% of Ad Spend:</strong> Standard for media buying.</li><li><strong>% of Net New Revenue:</strong> High trust, infinite upside.</li><li><strong>Per "Unit" of Work:</strong> E.g., Per booked appointment, per reactivated lead.</li></ul></div></div>`,
+            'play_moats': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-red-100 p-4 rounded-full text-red-600 mr-4"><i class="fa-solid fa-bridge-water text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Data Network Effects</h2><p class="text-sm text-gray-500">The unbreachable defensive line.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Strategy:</strong> Use the aggregate data of <em>all</em> clients to make the product better for <em>each</em> client.</p><div class="bg-red-50 p-4 rounded-lg border border-red-200"><h5 class="font-bold text-red-800 mb-2">The Flywheel:</h5><ul class="list-disc pl-5 space-y-2 text-sm text-red-900"><li><strong>Step 1:</strong> Client A joins. You get their data.</li><li><strong>Step 2:</strong> You retrain your anonymized industry models (e.g., "Best Email Subject Lines for Dental").</li><li><strong>Step 3:</strong> Client B joins and gets the benefit of Client A's data instantly.</li><li><strong>Result:</strong> No new competitor can catch up because they lack the data history.</li></ul></div></div>`,
+            'play_sales2': `<div class="flex items-center mb-6 border-b pb-4"><div class="bg-teal-100 p-4 rounded-full text-teal-600 mr-4"><i class="fa-solid fa-stopwatch text-2xl"></i></div><div><h2 class="font-bold text-2xl text-gray-900">Consultative Velocity</h2><p class="text-sm text-gray-500">Closing enterprise deals in 30 days.</p></div></div><div class="space-y-4"><p class="text-sm text-gray-600"><strong>The Concept:</strong> Time kills all deals. Compress the "Time to Trust."</p><div class="bg-teal-50 p-4 rounded-lg border border-teal-200"><h5 class="font-bold text-teal-800 mb-2">The Accelerator:</h5><ul class="list-disc pl-5 space-y-2 text-sm text-teal-900"><li><strong>Pre-Call:</strong> Send a personalized Loom audit 24h before the call.</li><li><strong>On-Call:</strong> Use an interactive ROI calculator (like this one) to prove the math live.</li><li><strong>Post-Call:</strong> Send a "Video Proposal" – walk through the contract on screen so they don't have to read it.</li></ul></div></div>`,
+        };
+
+        // ... (Functionality remains consistent with v6.0) ...
+        function setScenario(key) {
+            if (!inputs.start) return; 
+            const s = scenarios[key];
+            if (!s) return;
+            inputs.start.value = s.start; inputs.growth.value = s.growth; inputs.churn.value = s.churn; inputs.expansion.value = s.expansion;
+            document.querySelectorAll('.scenario-toggle').forEach(b => b.classList.remove('active', 'border-red-500', 'border-amber-500', 'border-emerald-500', 'shadow-md'));
+            const btn = document.getElementById(key === 'trap' ? 'btn-trap' : (key === 'grind' ? 'btn-grind' : 'btn-1pct'));
+            if(btn) { const colors = { trap: 'border-red-500', grind: 'border-amber-500', '1pct': 'border-emerald-500' }; btn.classList.add('active', 'shadow-md', colors[key]); }
+            if(key === '1pct') updateRoleToggle('cofounder'); else updateRoleToggle('vendor');
+            updateSimulation();
+            if(displays.insight) displays.insight.innerText = s.msg;
+        }
+        
+        function setRole(role) {
+            if (!inputs.churn) return; 
+            updateRoleToggle(role);
+            if(role === 'vendor') { inputs.churn.value = 5.0; inputs.expansion.value = 0.0; } else { inputs.churn.value = 1.0; inputs.expansion.value = 4.0; }
+            updateSimulation();
+            if(displays.insight) displays.insight.innerText = role === 'vendor' ? "Role: Vendor. High churn, no expansion." : "Role: Co-Founder. Locked in, equity growth.";
+        }
+        
+        function updateRoleToggle(role) {
+            const v = document.getElementById('role-vendor'); const c = document.getElementById('role-cofounder');
+            if(v && c) { v.classList.toggle('active', role === 'vendor'); c.classList.toggle('active', role === 'cofounder'); }
+        }
+
+        function updateSimulation() {
+             if (!inputs.start) return; 
+             const start = parseInt(inputs.start.value); const growth = parseInt(inputs.growth.value); const churn = parseFloat(inputs.churn.value) / 100; const expansion = parseFloat(inputs.expansion.value) / 100;
+             if(displays.start) displays.start.innerText = '$' + (start/1000) + 'k';
+             if(displays.growth) displays.growth.innerText = '$' + (growth/1000) + 'k';
+             if(displays.churn) displays.churn.innerText = (churn*100).toFixed(1) + '%';
+             if(displays.expansion) displays.expansion.innerText = (expansion*100).toFixed(1) + '%';
+             const months = 24; const data = []; let current = start;
+             for(let i=0; i<=months; i++) { data.push(current); current = current * (1 - churn + expansion) + growth; }
+             const final = data[months]; let prob = 0;
+             if (final > 1200000) prob = 85; else if (final > 1000000) prob = 45 + ((final-1000000)/200000)*40; else if (final > 500000) prob = 1 + ((final-500000)/500000)*20;
+             if(displays.prob) displays.prob.innerText = prob.toFixed(1) + '%';
+             renderChart(data);
+        }
+
+        function renderChart(data) {
+            const ctxEl = document.getElementById('scenarioChart');
+            if(!ctxEl) return;
+            const ctx = ctxEl.getContext('2d');
+            const labels = Array.from({length: 25}, (_, i) => `Mo ${i}`);
+            if(chartInstance) chartInstance.destroy();
+            const final = data[data.length-1];
+            const isSuccess = final >= 1000000;
+            const color = isSuccess ? '#10b981' : (final > 500000 ? '#f59e0b' : '#ef4444');
+            const bg = isSuccess ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)';
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{ 
+                        label: 'MRR', 
+                        data: data, 
+                        borderColor: color, 
+                        backgroundColor: bg, 
+                        borderWidth: 3, 
+                        fill: true, 
+                        tension: 0.4, 
+                        pointRadius: 0,
+                        pointHitRadius: 20, // Larger hit area for easier hovering
+                        pointHoverRadius: 5 // Show point on hover
+                    }, { 
+                        label: 'Goal', 
+                        data: Array(25).fill(1000000), 
+                        borderColor: '#9ca3af', 
+                        borderDash: [5,5], 
+                        borderWidth: 1, 
+                        pointRadius: 0,
+                        pointHitRadius: 0
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                            titleColor: '#111827',
+                            bodyColor: '#4b5563',
+                            borderColor: '#e5e7eb',
+                            borderWidth: 1,
+                            padding: 12,
+                            boxPadding: 4,
+                            usePointStyle: true,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(context.parsed.y);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }, 
+                    scales: { 
+                        y: { 
+                            ticks: { callback: v => '$' + v/1000 + 'k' }, 
+                            grid: { color: '#f3f4f6' } 
+                        }, 
+                        x: { 
+                            display: false 
+                        } 
+                    } 
+                }
+            });
+        }
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            const t = document.getElementById(id); if(t) t.classList.add('active');
+            document.querySelectorAll('.sidebar-link').forEach(el => { el.classList.remove('active', 'border-blue-500', 'bg-gray-800', 'text-white'); el.classList.add('border-transparent'); });
+            const n = document.getElementById('nav-' + id); if(n) { n.classList.add('active', 'border-blue-500', 'bg-gray-800', 'text-white'); n.classList.remove('border-transparent'); }
+            if(window.innerWidth < 768) { const sb = document.getElementById('sidebar'); if(sb && sb.classList.contains('open')) toggleMobileMenu(); }
+        }
+
+        function toggleMobileMenu() {
+            const sb = document.getElementById('sidebar'); const ov = document.getElementById('mobile-menu-overlay');
+            if(sb) sb.classList.toggle('open'); if(ov) { ov.classList.toggle('open'); ov.classList.toggle('opacity-0'); }
+        }
+
+         function openStory(key) {
+            const modal = document.getElementById('story-modal');
+            const contentDiv = document.getElementById('modal-content');
+            const titleEl = document.getElementById('modal-title');
+            if (storyContent[key]) { contentDiv.innerHTML = storyContent[key]; titleEl.innerText = 'Deep Dive'; modal.classList.remove('hidden-modal'); modal.classList.add('visible-modal'); }
+        }
+
+        function closeStory() { const modal = document.getElementById('story-modal'); modal.classList.remove('visible-modal'); modal.classList.add('hidden-modal'); }
+
+        window.addEventListener('load', () => {
+            inputs = { start: document.getElementById('input-start'), growth: document.getElementById('input-growth'), churn: document.getElementById('input-churn'), expansion: document.getElementById('input-expansion') };
+            displays = { start: document.getElementById('val-start'), growth: document.getElementById('val-growth'), churn: document.getElementById('val-churn'), expansion: document.getElementById('val-expansion'), insight: document.getElementById('insight-text'), box: document.getElementById('dynamic-insight'), prob: document.getElementById('sim-prob') };
+            Object.values(inputs).forEach(i => { if(i) i.addEventListener('input', updateSimulation); });
+            setScenario('trap'); renderPlays('all');
+        });
+    </script>
+</body>
+</html>
